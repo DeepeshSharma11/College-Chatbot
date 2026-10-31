@@ -73,8 +73,14 @@ def _filter_bullets(bullets: List[str], query: str) -> List[str]:
     Falls back to all bullets if nothing matches (prevents empty responses)."""
     query_tokens = _tokenize(query)
     _STOP_TOKENS = {
+        # Hinglish filler words
         "batao", "do", "karo", "hai", "kya", "ki", "ka", "ke", "se",
-        "mein", "aur", "1", "2", "rs", "lakh", "year", "per", "starts", "from", "at",
+        "mein", "aur", "hoga", "hain", "kaise", "kitna", "kitni",
+        "chahiye", "bolo", "bata", "dijiye", "please", "tell",
+        # Common English stop words
+        "1", "2", "rs", "lakh", "year", "per", "starts", "from", "at",
+        "the", "is", "are", "of", "in", "for", "a", "an", "to", "and",
+        "what", "how", "where", "when", "who", "which", "give", "show",
     }
     query_tokens -= _STOP_TOKENS
 

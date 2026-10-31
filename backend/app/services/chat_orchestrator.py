@@ -7,12 +7,18 @@ from app.services.groq_service import get_groq_response, get_groq_enhanced_respo
 
 logger = logging.getLogger(__name__)
 
-# Keywords that mark a query as college-domain related
+# Keywords that mark a query as college-domain related (expanded with Hinglish variants)
 COLLEGE_INFO_KEYWORDS = [
     "college", "university", "campus", "invertis",
     "admission", "fees", "fee", "course", "courses",
     "placement", "scholarship", "hostel", "library",
     "batao", "btech", "mba", "bca", "mca", "bba",
+    "syllabus", "exam", "result", "certificate", "degree",
+    "faculty", "professor", "department", "lab", "lab",
+    "canteen", "mess", "bus", "transport", "sports",
+    "alumni", "internship", "crc", "career",
+    "fees batao", "scholarship batao", "hostel batao",
+    "admission kaise", "course kya", "placement kitna",
 ]
 
 DEFAULT_SUGGESTIONS = [
@@ -23,12 +29,14 @@ DEFAULT_SUGGESTIONS = [
 ]
 
 SOURCE_SUGGESTIONS: Dict[str, List[str]] = {
-    "admission": ["Admission helpline number", "Required documents", "What is IUCET?"],
-    "contact": ["Admission process", "Placement cell contact", "Campus address"],
-    "fee": ["Hostel fees", "BCA fees", "MBA fees"],
-    "hostel": ["Hostel AC room fees", "Admission process", "Campus facilities"],
-    "courses": ["B.Tech courses", "Management courses", "Fees structure"],
-    "placement": ["Placement cell number", "Internship details", "List all courses"],
+    "admission": ["Admission helpline number", "Required documents", "What is IUCET?", "Scholarship eligibility"],
+    "contact": ["Admission process", "Placement cell contact", "Campus address", "Email support"],
+    "fee": ["Hostel fees", "BCA fees", "MBA fees", "Scholarship on fees"],
+    "hostel": ["Hostel AC room fees", "Admission process", "Campus facilities", "Hostel availability"],
+    "courses": ["B.Tech courses", "Management courses", "Fees structure", "Syllabus download"],
+    "placement": ["Placement cell number", "Internship details", "List all courses", "Top recruiters"],
+    "scholarship": ["JEE scholarship details", "Merit scholarship slabs", "Sports quota scholarship", "CUET scholarship"],
+    "syllabus": ["B.Tech syllabus download", "MBA syllabus", "IUCET syllabus", "Exam schedule"],
 }
 
 # Short phrases that look like follow-ups to a prior message
@@ -36,19 +44,23 @@ _FOLLOW_UP_WORDS = {
     "number", "phone", "mobile", "contact", "email",
     "batao", "kitna", "kitni", "fees", "fee",
     "hostel", "admission", "documents", "process",
-    "course", "courses", "do",
+    "course", "courses", "do", "kab", "kahan",
+    "timing", "timings", "schedule", "link", "url",
 }
 
 _STANDALONE_TOPICS = {
     "hostel", "mess", "refund", "btech", "mba", "bca",
     "mca", "bba", "bsc", "placement", "library", "admission",
     "fees", "fee", "course", "courses",
+    "syllabus", "exam", "scholarship", "canteen", "transport",
+    "sports", "alumni", "internship", "faculty", "lab",
 }
 
 _LAST_QUESTION_PHRASES = [
     "abhi kya pucha", "abhi kya poocha",
     "maine kya pucha", "maine kya poocha",
     "last question", "previous question", "what did i ask",
+    "pehle kya pucha", "mera sawaal", "mera question",
 ]
 
 
