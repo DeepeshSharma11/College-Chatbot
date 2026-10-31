@@ -5,6 +5,15 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+# ─────────────────────────────────────────────
+#  MODEL FALLBACK LIST
+# ─────────────────────────────────────────────
+MODELS = [
+    "qwen/qwen3.8-27b",       # primary — high quality, no TPM issues
+    "openai/gpt-oss-20b",     # fallback 1 — lighter, lower TPM usage
+    "openai/gpt-oss-120b",    # fallback 2 — heaviest, last resort
+]
+
 _INVERTIS_SYSTEM = (
     "You are the official chatbot for Invertis University, Bareilly (Uttar Pradesh). "
     "You have two main duties: "
@@ -18,26 +27,40 @@ _INVERTIS_SYSTEM = (
 
 
 async def _call_groq(messages: list[dict], temperature: float = 0.7, max_tokens: int = 800) -> str | None:
-    """Shared Groq API caller. Returns raw text or None on failure."""
+    """Shared Groq API caller with model fallback. Returns raw text or None on failure."""
     if not settings.GROQ_API_KEY:
         logger.warning("GROQ_API_KEY not set, skipping Groq.")
         return None
-    try:
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                settings.GROQ_API_URL,
-                headers={
-                    "Authorization": f"Bearer {settings.GROQ_API_KEY}",
-                    "Content-Type": "application/json",
-                },
-                json={"model": settings.GROQ_MODEL, "messages": messages, "temperature": temperature, "max_tokens": max_tokens},
-                timeout=15.0,
-            )
-            response.raise_for_status()
-            return response.json()["choices"][0]["message"]["content"]
-    except Exception as e:
-        logger.error(f"Groq API error: {e}")
-        return None
+
+    models_to_try = list(MODELS)
+    if settings.GROQ_MODEL and settings.GROQ_MODEL not in models_to_try:
+        models_to_try.append(settings.GROQ_MODEL)
+
+    async with httpx.AsyncClient() as client:
+        for model in models_to_try:
+            try:
+                response = await client.post(
+                    settings.GROQ_API_URL,
+                    headers={
+                        "Authorization": f"Bearer {settings.GROQ_API_KEY}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "model": model,
+                        "messages": messages,
+                        "temperature": temperature,
+                        "max_tokens": max_tokens,
+                    },
+                    timeout=15.0,
+                )
+                response.raise_for_status()
+                return response.json()["choices"][0]["message"]["content"]
+            except Exception as e:
+                logger.warning("Groq API error with model '%s': %s. Trying next fallback...", model, e)
+                continue
+
+    logger.error("All fallback models failed for Groq API call.")
+    return None
 
 
 async def get_groq_response(prompt: str, is_logged_in: bool = True) -> dict | None:

@@ -1,4 +1,5 @@
 import json
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -142,6 +143,41 @@ class StorageService:
 
         db = self._load_local_db()
         return list(reversed(db["chat_messages"]))[:limit]
+
+    def ping(self) -> Dict[str, Any]:
+        """Perform a lightweight keep-alive / health read hit on the database."""
+        start_time = time.time()
+        try:
+            if self.use_supabase and supabase is not None:
+                # Query 1 row from users table to wake up / maintain active state
+                result = supabase.table("users").select("id").limit(1).execute()
+                latency_ms = round((time.time() - start_time) * 1000, 2)
+                return {
+                    "status": "healthy",
+                    "backend": "supabase",
+                    "rows_touched": len(result.data) if result.data is not None else 0,
+                    "latency_ms": latency_ms,
+                    "timestamp": self._timestamp(),
+                }
+            else:
+                db = self._load_local_db()
+                latency_ms = round((time.time() - start_time) * 1000, 2)
+                return {
+                    "status": "healthy",
+                    "backend": "local",
+                    "rows_touched": len(db.get("users", [])),
+                    "latency_ms": latency_ms,
+                    "timestamp": self._timestamp(),
+                }
+        except Exception as e:
+            latency_ms = round((time.time() - start_time) * 1000, 2)
+            return {
+                "status": "error",
+                "backend": "supabase" if self.use_supabase else "local",
+                "error": str(e),
+                "latency_ms": latency_ms,
+                "timestamp": self._timestamp(),
+            }
 
 
 storage_service = StorageService()

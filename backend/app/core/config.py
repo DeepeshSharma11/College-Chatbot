@@ -1,5 +1,8 @@
+from pathlib import Path
 from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_BASE_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
@@ -21,10 +24,15 @@ class Settings(BaseSettings):
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
     GROQ_API_URL: str = "https://api.groq.com/openai/v1/chat/completions"
 
+    # CRON / DB KEEP-ALIVE SETTINGS
+    CRON_SECRET: Optional[str] = None
+    ENABLE_INTERNAL_CRON: bool = True
+    DB_PING_INTERVAL_SECONDS: int = 86400  # 24 hours (once daily)
+
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(".env", "backend/.env", str(_BASE_DIR / ".env")),
         case_sensitive=True,
-        extra="ignore"
+        extra="ignore",
     )
 
 
